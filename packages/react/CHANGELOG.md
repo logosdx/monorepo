@@ -1,5 +1,11 @@
 # @logosdx/react
 
+## 7.0.3
+
+### Patch Changes
+
+- 1929df4: Fix `useQuery`, `useMutation`, and `useAsync` dropping every result under `<React.StrictMode>`
+
 ## 7.0.2
 
 ### Patch Changes
