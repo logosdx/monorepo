@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act } from 'react';
+import { act, StrictMode } from 'react';
 
 import { FetchEngine } from '../../../../packages/fetch/src/index.ts';
 import { useAsync } from '../../../../packages/react/src/api/use-async.ts';
@@ -218,6 +218,26 @@ describe('@logosdx/react api: useAsync', () => {
 
         expect(result.current.data).to.deep.equal({ count: 2 });
         expect(fn).toHaveBeenCalledTimes(2);
+
+        unmount();
+    });
+
+    it('delivers data under StrictMode', async () => {
+
+        // StrictMode mounts, unmounts, then remounts in development; the
+        // remounted instance must still accept the result.
+        const fn = vi.fn().mockResolvedValue(['row']);
+
+        const { result, unmount } = renderHook(
+            () => useAsync<string[]>(fn, []),
+            StrictMode
+        );
+
+        await flush();
+
+        expect(result.current.loading).to.be.false;
+        expect(result.current.data).to.deep.equal(['row']);
+        expect(result.current.failure).to.be.null;
 
         unmount();
     });

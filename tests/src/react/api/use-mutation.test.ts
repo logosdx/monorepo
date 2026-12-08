@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act } from 'react';
+import { act, StrictMode } from 'react';
 
 import { FetchEngine } from '../../../../packages/fetch/src/index.ts';
 import { ObserverEngine } from '../../../../packages/observer/src/index.ts';
@@ -412,6 +412,47 @@ describe('@logosdx/react api: useMutation', () => {
 
         const [, options] = (globalThis.fetch as any).mock.calls[0];
         expect(options.headers['X-Custom']).to.equal('value');
+
+        unmount();
+        engine.destroy();
+    });
+
+    it('resolves, updates state, and emits under StrictMode', async () => {
+
+        // StrictMode mounts, unmounts, then remounts in development; the
+        // remounted instance must still accept the response.
+        globalThis.fetch = vi.fn().mockResolvedValue(
+            jsonResponse({ saved: true }, 201)
+        );
+
+        interface Events { 'rows.saved': { saved: boolean } }
+
+        const engine = new FetchEngine({ baseUrl: 'https://api.test', retry: false });
+        const observer = new ObserverEngine<Events>();
+        const handler = vi.fn();
+
+        observer.on('rows.saved', handler);
+
+        const { result, unmount } = renderHook(
+            () => useMutation<{ saved: boolean }>(
+                engine, 'post', '/rows',
+                { emitOnSuccess: 'rows.saved' },
+                observer
+            ),
+            StrictMode
+        );
+
+        let mutateResult: unknown;
+
+        await act(async () => {
+
+            mutateResult = await result.current.mutate({});
+        });
+
+        expect(mutateResult).to.deep.equal({ saved: true });
+        expect(result.current.loading).to.be.false;
+        expect(result.current.data).to.deep.equal({ saved: true });
+        expect(handler).toHaveBeenCalledOnce();
 
         unmount();
         engine.destroy();

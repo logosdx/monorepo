@@ -62,7 +62,13 @@ export function useQuery<
     const abortRef = useRef<AbortController | null>(null);
     const mountedRef = useRef(true);
 
-    useEffect(() => () => { mountedRef.current = false; }, []);
+    // Re-arm on every mount: StrictMode unmounts and remounts the same
+    // instance, so the ref must not stay false after the first cleanup.
+    useEffect(() => {
+
+        mountedRef.current = true;
+        return () => { mountedRef.current = false; };
+    }, []);
 
     useEffect(() => {
 
