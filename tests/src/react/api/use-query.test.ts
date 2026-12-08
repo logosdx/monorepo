@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act } from 'react';
+import { act, StrictMode } from 'react';
 
 import { FetchEngine } from '../../../../packages/fetch/src/index.ts';
 import { useQuery } from '../../../../packages/react/src/api/use-query.ts';
@@ -236,6 +236,31 @@ describe('@logosdx/react api: useQuery', () => {
         const { unmount } = renderHook(() =>
             useQuery(engine, '/hang')
         );
+
+        unmount();
+        engine.destroy();
+    });
+
+    it('delivers data under StrictMode', async () => {
+
+        // StrictMode remounts and refetches; each fetch needs its own unread
+        // Response, and the remounted instance must still accept it.
+        globalThis.fetch = vi.fn().mockImplementation(
+            async () => jsonResponse(['row'])
+        );
+
+        const engine = new FetchEngine({ baseUrl: 'https://api.test', retry: false });
+
+        const { result, unmount } = renderHook(
+            () => useQuery<string[]>(engine, '/rows'),
+            StrictMode
+        );
+
+        await flush();
+
+        expect(result.current.loading).to.be.false;
+        expect(result.current.data).to.deep.equal(['row']);
+        expect(result.current.failure).to.be.null;
 
         unmount();
         engine.destroy();
